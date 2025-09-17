@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
@@ -5,8 +6,25 @@ import logo from "../../images/logo/logo.png";
 import { Button } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./navbar.css";
+// import { useMetaMask } from "../../hooks/useMetaMask";
+import { useFakeWallet } from "../../hooks/useFakeWallet";
 
 function NavBar() {
+  // const { account, connectWallet } = useMetaMask();
+  const { account, balance, connect, disconnect, pretendSign, adjustBalance } = useFakeWallet();
+
+  const [messageLog, setMessageLog] = useState([]);
+
+  const handleConnect = () => {
+    if (account) {
+      disconnect();
+      setMessageLog((m) => [...m, "Disconnected"]);
+    } else {
+      const addr = connect({ initialBalance: 55 });
+      setMessageLog((m) => [...m, `Connected ${addr}`]);
+    }
+  };
+
   return (
     <Navbar expand="lg" className="py-3">
       <Container>
@@ -23,15 +41,24 @@ function NavBar() {
             <Nav.Link href="#action3">Developers</Nav.Link>
           </Nav>
         </Navbar.Collapse>
-        <div className="d-flex align-items-center order">
+        <div className="d-flex align-items-center order gap-4">
           <span className="line d-lg-inline-block d-none"></span>
           <i className="fa-regular fa-heart"></i>
-          <Button
-            variant="primary"
-            className="btn-primary d-none d-lg-inline-block"
-          >
-            Connect Wallet
-          </Button>
+          {account ? (
+            <div className="connected-card">
+              {account.slice(0, 16)}....
+              {account.slice(account.length - 4, account.length)}
+            </div>
+          ) : (
+            <Button
+              variant="primary"
+              className="btn-primary d-none d-lg-inline-block"
+              // onClick={connectWallet}
+              onClick={handleConnect}
+            >
+              Connect Wallet
+            </Button>
+          )}
         </div>
       </Container>
     </Navbar>

@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 // Import bootstrap react components
 import { Button, Card, Container } from "react-bootstrap";
 // Import Swiper React components
@@ -12,8 +13,17 @@ import CountDown from "../components/functions/CountDown";
 // import framer motion
 import { motion } from "framer-motion";
 import AnimationTitles from "../components/functions/AnimationTitles";
+import { ethers } from "ethers";
+import { useFakeWallet } from "../hooks/useFakeWallet";
+import { useFakePayment } from "../hooks/useFakePayment";
 
 function Properties() {
+  const { account, balance, connect, disconnect, pretendSign, adjustBalance } = useFakeWallet();
+  const { isProcessing, preparePayment, sendPayment, lastTx } = useFakePayment({
+    failureRate: 0.15,
+  });
+  const [messageLog, setMessageLog] = useState([]);
+
   // Active on select a tab
   function active(e) {
     let act = document.querySelectorAll(".active");
@@ -28,14 +38,62 @@ function Properties() {
       : (e.target.classList.value = "fa-regular fa-heart like");
   }
 
+  const handleCheckout = async (price) => {
+    if (!account) {
+      setMessageLog((m) => [...m, "Please connect wallet first"]);
+      alert("Please connect wallet first");
+      return;
+    }
+
+    if (balance < price) {
+      setMessageLog((m) => [...m, `Insufficient balance. Balance ${balance} ETH`]);
+      alert(`Insufficient balance. Balance ${balance} ETH`);
+      return;
+    }
+
+    const payment = preparePayment({
+      to: "0xmerchant123000000000000000000000000000000",
+      amount: price,
+    });
+
+    setMessageLog((m) => [...m, `Prepared payment ${payment.id} for ${payment.amount} ETH`]);
+
+    // simulate "sign" step
+    setMessageLog((m) => [...m, `Requesting signature from wallet...`]);
+    try {
+      const signature = await pretendSign(JSON.stringify(payment));
+      setMessageLog((m) => [...m, `Got signature: ${signature.slice(0, 8)}...`]);
+    } catch (err) {
+      setMessageLog((m) => [...m, `Signature failed: ${String(err)}`]);
+      return;
+    }
+
+    // simulate sending on-chain
+    setMessageLog((m) => [...m, `Sending payment...`]);
+    const result = await sendPayment(payment);
+
+    if (result.success) {
+      // debit fake balance
+      adjustBalance(-price);
+      setMessageLog((m) => [...m, `Payment success. Tx: ${result.txHash}`]);
+      alert(`Payment success. Tx: ${result.txHash}`);
+    } else {
+      setMessageLog((m) => [...m, `Payment failed: ${result.reason}`]);
+      alert(`Payment failed: ${result.reason}`);
+    }
+  };
+
+  useEffect(() => {
+    if (isProcessing) {
+      alert("Please wait, your transaction is being processed");
+    }
+  }, [isProcessing]);
+
   return (
     // Start properties
     <div className="properties">
       <Container>
-        <AnimationTitles
-          className="title mx-auto"
-          title="Discover more properties"
-        />
+        <AnimationTitles className="title mx-auto" title="Discover more properties" />
         {/* Start tabs */}
         <div className="tabs d-flex justify-content-start justify-content-sm-center align-items-center flex-nowrap w-lg-50">
           <Swiper
@@ -58,10 +116,7 @@ function Properties() {
               </Button>
             </SwiperSlide>
             <SwiperSlide>
-              <Button
-                className="ms-0 bg-black-100 border-0 active"
-                onClick={active}
-              >
+              <Button className="ms-0 bg-black-100 border-0 active" onClick={active}>
                 Cottage
               </Button>
             </SwiperSlide>
@@ -94,11 +149,7 @@ function Properties() {
         </div>
         {/* End tabs */}
         {/* Start cards */}
-        <motion.div
-          initial={{ x: -80 }}
-          whileInView={{ x: 0 }}
-          transition={{ duration: 0.8 }}
-        >
+        <motion.div initial={{ x: -80 }} whileInView={{ x: 0 }} transition={{ duration: 0.8 }}>
           <Swiper
             slidesPerView={4}
             spaceBetween={15}
@@ -131,7 +182,7 @@ function Properties() {
           >
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(29.71)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -141,9 +192,7 @@ function Properties() {
                     />
                     <i className="fa-regular fa-heart like" onClick={like}></i>
                   </div>
-                  <h5 className="mt-2 text-white fw-normal">
-                    Cottage «Forrest 1»
-                  </h5>
+                  <h5 className="mt-2 text-white fw-normal">Cottage «Forrest 1»</h5>
                   <p className="gray-90">@Red Oak Realty</p>
                   <div className="d-flex">
                     <div className="me-3">
@@ -160,7 +209,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(14.81)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -168,10 +217,7 @@ function Properties() {
                       alt="img"
                       src={require("../images/properties/pexels-stan-krotov-12737424 1.webp")}
                     />
-                    <i
-                      className="fa-solid fa-heart like text-danger"
-                      onClick={like}
-                    ></i>
+                    <i className="fa-solid fa-heart like text-danger" onClick={like}></i>
                   </div>
                   <h5 className="mt-2 text-white fw-normal">Freshness</h5>
                   <p className="gray-90">@ERA Ukraine Real Estate</p>
@@ -190,7 +236,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(16.62)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -217,7 +263,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(17.01)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -244,7 +290,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(29.71)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -271,7 +317,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(17.31)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -298,7 +344,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(29.71)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -308,9 +354,7 @@ function Properties() {
                     />
                     <i className="fa-regular fa-heart like" onClick={like}></i>
                   </div>
-                  <h5 className="mt-2 text-white fw-normal">
-                    Cottage «Forrest 1»
-                  </h5>
+                  <h5 className="mt-2 text-white fw-normal">Cottage «Forrest 1»</h5>
                   <p className="gray-90">@Red Oak Realty</p>
                   <div className="d-flex">
                     <div className="me-3">
@@ -327,7 +371,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(14.81)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -335,10 +379,7 @@ function Properties() {
                       alt="img"
                       src={require("../images/properties/pexels-stan-krotov-12737424 1.webp")}
                     />
-                    <i
-                      className="fa-solid fa-heart like text-danger"
-                      onClick={like}
-                    ></i>
+                    <i className="fa-solid fa-heart like text-danger" onClick={like}></i>
                   </div>
                   <h5 className="mt-2 text-white fw-normal">Freshness</h5>
                   <p className="gray-90">@ERA Ukraine Real Estate</p>
@@ -357,7 +398,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(16.62)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -384,7 +425,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(17.01)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -411,7 +452,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(29.71)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img
@@ -438,7 +479,7 @@ function Properties() {
             </SwiperSlide>
             <SwiperSlide>
               {" "}
-              <Card className="bg-black-100 rounded">
+              <Card className="bg-black-100 rounded" onClick={() => handleCheckout(17.31)}>
                 <Card.Body className="p-2">
                   <div className="rounded overflow-hidden position-relative">
                     <Card.Img

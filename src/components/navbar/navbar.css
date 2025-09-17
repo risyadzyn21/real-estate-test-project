@@ -94,6 +94,13 @@
   margin-left: 50px;
 }
 
+.connected-card {
+  background-color: white;
+  padding: 4px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
 @media (max-width: 992px) {
   .order {
     order: -1;
